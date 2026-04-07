@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nexa Bot Generator</title>
+
+<style>
+body{
+  margin:0;
+  font-family:monospace;
+  background:#050816;
+  color:#00f7ff;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+}
+
+.container{
+  width:90%;
+  max-width:500px;
+  background:#0b0f1a;
+  padding:25px;
+  border-radius:20px;
+  box-shadow:0 0 20px #00f7ff33;
+  text-align:center;
+}
+
+h1{
+  color:#00f7ff;
+  text-shadow:0 0 10px #00f7ff;
+}
+
+input{
+  width:90%;
+  padding:12px;
+  border:none;
+  border-radius:30px;
+  background:#111827;
+  color:#00f7ff;
+  margin-top:15px;
+  outline:none;
+}
+
+button{
+  margin-top:15px;
+  padding:12px 20px;
+  border:none;
+  border-radius:30px;
+  background:#00f7ff;
+  color:black;
+  cursor:pointer;
+  font-weight:bold;
+}
+
+button:hover{
+  background:#00cfff;
+}
+
+.code{
+  margin-top:20px;
+  font-size:25px;
+  letter-spacing:5px;
+  background:#000;
+  padding:10px;
+  border-radius:10px;
+}
+
+.session{
+  margin-top:20px;
+  width:100%;
+  height:80px;
+  background:#000;
+  color:#00ffcc;
+  border:none;
+  border-radius:10px;
+  padding:10px;
+}
+
+.copy{
+  margin-top:10px;
+  background:#00ffcc;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>⚡ Nexa Bot</h1>
+  <p>Generate WhatsApp Pairing Code</p>
+
+  <input id="number" placeholder="Enter number (2547xxxxxxxx)">
+  <br>
+
+  <button onclick="generate()">Generate Code</button>
+
+  <div id="code" class="code" style="display:none"></div>
+
+  <textarea id="session" class="session" placeholder="Session will appear here..." style="display:none"></textarea>
+
+  <button class="copy" onclick="copySession()" style="display:none" id="copyBtn">Copy Session</button>
+</div>
+
+<script>
+let currentNumber = "";
+
+async function generate(){
+  const num = document.getElementById('number').value.trim();
+
+  if(!num){
+    alert("Enter number");
+    return;
+  }
+
+  currentNumber = num;
+
+  document.getElementById('code').style.display="block";
+  document.getElementById('code').innerText="Loading...";
+
+  const res = await fetch('/generate-code',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ phoneNumber:num })
+  });
+
+  const data = await res.json();
+
+  if(data.pairingCode){
+    document.getElementById('code').innerText = data.pairingCode;
+
+    checkSession();
+  } else {
+    document.getElementById('code').innerText="Error";
+  }
+}
+
+async function checkSession(){
+  const interval = setInterval(async ()=>{
+    const res = await fetch('/session/'+currentNumber);
+    const data = await res.json();
+
+    if(data.success){
+      clearInterval(interval);
+
+      document.getElementById('session').style.display="block";
+      document.getElementById('copyBtn').style.display="block";
+
+      document.getElementById('session').value = data.sessionBase64;
+    }
+  },3000);
+}
+
+function copySession(){
+  const text = document.getElementById('session').value;
+  navigator.clipboard.writeText(text);
+  alert("Copied!");
+}
+</script>
+
+</body>
+</html>
